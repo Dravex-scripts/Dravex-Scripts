@@ -1,5 +1,7 @@
--- DRAVEX FLY
--- Delta Mobile Compatible
+--==================================--
+--          DRAVEX HUB              --
+--       FLY + INVISIBLE            --
+--==================================--
 
 local Players = game:GetService("Players")
 local RunService = game:GetService("RunService")
@@ -7,12 +9,15 @@ local RunService = game:GetService("RunService")
 local Player = Players.LocalPlayer
 
 local Flying = false
+local Invisible = false
 local Speed = 60
-local FlyConnection
 
 local Character
 local Humanoid
 local Root
+local FlyConnection
+
+local OriginalTransparency = {}
 
 local function SetupCharacter()
     Character = Player.Character or Player.CharacterAdded:Wait()
@@ -22,48 +27,61 @@ end
 
 SetupCharacter()
 
-Player.CharacterAdded:Connect(function()
-    task.wait(1)
-    SetupCharacter()
-end)
+-- GUI
 
 local GUI = Instance.new("ScreenGui")
-GUI.Name = "DRAVEX_FLY"
+GUI.Name = "DRAVEX_HUB"
 GUI.ResetOnSpawn = false
 GUI.Parent = game:GetService("CoreGui")
 
 local Main = Instance.new("Frame")
-Main.Size = UDim2.new(0, 180, 0, 130)
-Main.Position = UDim2.new(0.5, -90, 0.5, -65)
-Main.BackgroundColor3 = Color3.fromRGB(18, 18, 28)
+Main.Size = UDim2.new(0, 190, 0, 165)
+Main.Position = UDim2.new(0.5, -95, 0.5, -82)
+Main.BackgroundColor3 = Color3.fromRGB(18,18,28)
 Main.Active = true
 Main.Draggable = true
 Main.Parent = GUI
 
-Instance.new("UICorner", Main).CornerRadius =
-    UDim.new(0, 12)
+Instance.new("UICorner",Main).CornerRadius = UDim.new(0,12)
 
 local Title = Instance.new("TextLabel")
-Title.Size = UDim2.new(1, 0, 0, 35)
+Title.Size = UDim2.new(1,0,0,35)
 Title.BackgroundTransparency = 1
-Title.Text = "DRAVEX | FLY"
-Title.TextColor3 = Color3.fromRGB(170, 80, 255)
+Title.Text = "DRAVEX HUB"
+Title.TextColor3 = Color3.fromRGB(170,80,255)
 Title.TextSize = 18
 Title.Font = Enum.Font.GothamBold
 Title.Parent = Main
 
-local FlyButton = Instance.new("TextButton")
-FlyButton.Size = UDim2.new(0.85, 0, 0, 40)
-FlyButton.Position = UDim2.new(0.075, 0, 0.35, 0)
-FlyButton.BackgroundColor3 = Color3.fromRGB(100, 40, 180)
-FlyButton.Text = "FLY : OFF"
-FlyButton.TextColor3 = Color3.new(1,1,1)
-FlyButton.TextSize = 16
-FlyButton.Font = Enum.Font.GothamBold
-FlyButton.Parent = Main
+-- BUTTON CREATOR
 
-Instance.new("UICorner", FlyButton).CornerRadius =
-    UDim.new(0, 8)
+local function CreateButton(name,position)
+    local Button = Instance.new("TextButton")
+    Button.Size = UDim2.new(0.85,0,0,40)
+    Button.Position = position
+    Button.BackgroundColor3 = Color3.fromRGB(100,40,180)
+    Button.TextColor3 = Color3.new(1,1,1)
+    Button.TextSize = 15
+    Button.Font = Enum.Font.GothamBold
+    Button.Text = name
+    Button.Parent = Main
+
+    Instance.new("UICorner",Button).CornerRadius = UDim.new(0,8)
+
+    return Button
+end
+
+local FlyButton = CreateButton(
+    "FLY : OFF",
+    UDim2.new(0.075,0,0,45)
+)
+
+local InvisibleButton = CreateButton(
+    "INVISIBLE : OFF",
+    UDim2.new(0.075,0,0,95)
+)
+
+-- FLY SYSTEM
 
 local function StopFly()
     Flying = false
@@ -83,36 +101,29 @@ local function StopFly()
 
     if Humanoid then
         Humanoid.PlatformStand = false
-        Humanoid:ChangeState(
-            Enum.HumanoidStateType.GettingUp
-        )
     end
 
     FlyButton.Text = "FLY : OFF"
-    FlyButton.BackgroundColor3 =
-        Color3.fromRGB(100, 40, 180)
+    FlyButton.BackgroundColor3 = Color3.fromRGB(100,40,180)
 end
 
 local function StartFly()
-    if not Character or not Humanoid or not Root then
-        SetupCharacter()
-    end
+    SetupCharacter()
 
     Flying = true
 
     FlyButton.Text = "FLY : ON"
-    FlyButton.BackgroundColor3 =
-        Color3.fromRGB(30, 180, 100)
+    FlyButton.BackgroundColor3 = Color3.fromRGB(30,180,100)
 
     local BV = Instance.new("BodyVelocity")
     BV.Name = "DravexVelocity"
-    BV.MaxForce = Vector3.new(1e9, 1e9, 1e9)
+    BV.MaxForce = Vector3.new(1e9,1e9,1e9)
     BV.Velocity = Vector3.zero
     BV.Parent = Root
 
     local BG = Instance.new("BodyGyro")
     BG.Name = "DravexGyro"
-    BG.MaxTorque = Vector3.new(1e9, 1e9, 1e9)
+    BG.MaxTorque = Vector3.new(1e9,1e9,1e9)
     BG.P = 10000
     BG.Parent = Root
 
@@ -127,16 +138,7 @@ local function StartFly()
         local Camera = workspace.CurrentCamera
         local Direction = Humanoid.MoveDirection
 
-        local Vertical = 0
-
-        if Humanoid.Jump then
-            Vertical = 1
-        end
-
-        BV.Velocity =
-            (Direction * Speed) +
-            Vector3.new(0, Vertical * Speed, 0)
-
+        BV.Velocity = Direction * Speed
         BG.CFrame = Camera.CFrame
     end)
 end
@@ -149,4 +151,56 @@ FlyButton.MouseButton1Click:Connect(function()
     end
 end)
 
-print("DRAVEX FLY LOADED!")
+-- INVISIBLE SYSTEM
+
+local function SetInvisible(state)
+    Invisible = state
+
+    if not Character then return end
+
+    for _,object in ipairs(Character:GetDescendants()) do
+
+        if object:IsA("BasePart") then
+
+            if OriginalTransparency[object] == nil then
+                OriginalTransparency[object] = object.LocalTransparencyModifier
+            end
+
+            object.LocalTransparencyModifier =
+                state and 1 or OriginalTransparency[object]
+
+        elseif object:IsA("Decal") then
+
+            if OriginalTransparency[object] == nil then
+                OriginalTransparency[object] = object.Transparency
+            end
+
+            object.Transparency =
+                state and 1 or OriginalTransparency[object]
+
+        end
+    end
+
+    InvisibleButton.Text = state and
+        "INVISIBLE : ON" or "INVISIBLE : OFF"
+
+    InvisibleButton.BackgroundColor3 = state and
+        Color3.fromRGB(30,180,100) or
+        Color3.fromRGB(100,40,180)
+end
+
+InvisibleButton.MouseButton1Click:Connect(function()
+    SetInvisible(not Invisible)
+end)
+
+-- RESPAWN SUPPORT
+
+Player.CharacterAdded:Connect(function()
+    StopFly()
+    task.wait(1)
+    SetupCharacter()
+    Invisible = false
+    SetInvisible(false)
+end)
+
+print("DRAVEX HUB LOADED!")
